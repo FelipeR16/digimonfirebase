@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, Image, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
-import { db, auth } from '../firebase/firebaseConfig';
+import { db, auth } from '../firebaseConfig.js';
 import { onAuthStateChanged } from 'firebase/auth';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ-:.\' '.split('');
@@ -23,7 +23,6 @@ export default function JuegoDigimon() {
   const [userLose, setUserLose] = useState(0);
   const [uid, setUid] = useState(null);
 
-  // Detectar usuario logueado
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (user) => {
       if (user) setUid(user.uid);
@@ -31,7 +30,6 @@ export default function JuegoDigimon() {
     return unsub;
   }, []);
 
-  // Cargar stats del usuario
   useEffect(() => {
     if (!uid) return;
     
@@ -53,7 +51,6 @@ export default function JuegoDigimon() {
     traerDatos();
   }, [uid]);
 
-  // Guardar win/lose
   const guardarResultado = async (acierto) => {
     if (!uid) return;
 
@@ -77,7 +74,6 @@ export default function JuegoDigimon() {
     }
   };
 
-  // ⭐⭐⭐ CAMBIO: Obtener Digimon Aleatorio
   const getRandomDigimon = async () => {
     try {
       const response = await fetch("https://digimon-api.vercel.app/api/digimon");
@@ -132,7 +128,6 @@ export default function JuegoDigimon() {
       </Text>
     ));
 
-  // ⭐⭐⭐ CAMBIO: Reiniciar usando Digimon
   const restartGame = async () => {
     setGuessedLetters([]);
     setWrongGuesses(0);

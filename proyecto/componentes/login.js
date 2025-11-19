@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { View, TextInput, Button, Text, StyleSheet, Alert } from 'react-native';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from './firebase/firebaseConfig'; // Ajusta el path si es diferente
-//import { useNavigation } from '@react-navigation/native';}
+import { auth } from '../firebaseConfig.js';
 import { useNavigation } from '@react-navigation/native';
 
 

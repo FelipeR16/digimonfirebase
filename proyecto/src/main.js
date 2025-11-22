@@ -4,9 +4,11 @@ import mostrarHome from '../componentes/home.js';
 import mostrarLogout from '../componentes/logout.js';
 import mostrarPerfil from '../componentes/perfil.js';
 import mostrarOriginal from '../componentes/original.js';
+import { logout } from "../componentes/logout.js";
 
 
-import { auth } from './firebaseConfig.js';
+
+import { auth } from '../firebaseConfig.js';
 import { onAuthStateChanged } from 'firebase/auth';
 onAuthStateChanged(auth, (user) => {
 if (user) {
@@ -36,6 +38,8 @@ document.getElementById("menuLogin").addEventListener("click",
 mostrarLogin);
 document.getElementById("menuRegistro").addEventListener("click",
 mostrarRegistro);
+document.getElementById("menuPerfil").addEventListener("click", mostrarPerfil);
 mostrarLogin();
+document.getElementById("btnLogout").addEventListener("click", logout);
 }
 })

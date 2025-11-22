@@ -8,7 +8,36 @@
   </head>
   <body>
     <div id="menu"></div>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
+    <div id="app">
+        <h2>Iniciar Sesión</h2>
+
+        <form id="login-form" style="display: flex; flex-direction: column; width: 300px; margin: auto;">
+            <input 
+                id="correo" 
+                type="email" 
+                placeholder="Correo electrónico" 
+                required 
+                style="padding: 12px; margin-bottom: 12px; border-radius: 6px; border: 1px solid #ccc;"
+            />
+
+            <input 
+                id="contrasena"
+                type="password"
+                placeholder="Contraseña"
+                required
+                style="padding: 12px; margin-bottom: 12px; border-radius: 6px; border: 1px solid #ccc;"
+            />
+
+            <button type="submit" style="padding: 12px; margin-bottom: 10px;">Ingresar</button>
+
+            <button type="button" id="go-register">¿No tienes cuenta? Regístrate</button>
+
+            <p id="login-error"></p>
+        </form>
+    </div>
+    <script type="module" src="/src/main.js">
+      import { setupLogin } from "./login.js";
+      setupLogin();
+    </script>
   </body>
 </html>

@@ -1,221 +1,242 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, Image, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
-import { db, auth } from '../firebaseConfig.js';
-import { onAuthStateChanged } from 'firebase/auth';
+// componentes/original.js
+import { db, auth } from "../firebaseConfig.js";
+import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { onAuthStateChanged } from "firebase/auth";
 
-const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ-:.\' '.split('');
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ-:.' ".split("");
 const MAX_ATTEMPTS = 5;
 
-export default function JuegoDigimon() {
+export default function mostrarOriginal() {
+    const app = document.getElementById("app");
+    app.innerHTML = `
+        <div class="juego-container">
+            <h2>Adivina el Digimon</h2>
 
-  const [digimonName, setDigimonName] = useState('');
-  const [digimonImage, setDigimonImage] = useState('');
-  const [digimonIndex, setDigimonIndex] = useState('');
+            <p id="stats">Cargando estadísticas...</p>
 
-  const [guessedLetters, setGuessedLetters] = useState([]);
-  const [wrongGuesses, setWrongGuesses] = useState(0);
-  const [gameOver, setGameOver] = useState(false);
-  const [gameWon, setGameWon] = useState(false);
-  const [loading, setLoading] = useState(true);
+            <div id="digimonInfo" class="oculto">
+                <p>ID: <span id="digimonId"></span></p>
+                <img id="digimonImg" class="digimon-img"/>
+            </div>
 
-  const [userWin, setUserWin] = useState(0);
-  const [userLose, setUserLose] = useState(0);
-  const [uid, setUid] = useState(null);
+            <div id="wordContainer" class="word-container"></div>
+            <div id="keyboard" class="keyboard"></div>
 
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (user) => {
-      if (user) setUid(user.uid);
+            <p id="attempts"></p>
+            <p id="gameMessage" class="mensaje"></p>
+
+            <button id="restartBtn" class="oculto">Jugar otra vez</button>
+        </div>
+    `;
+
+    //===============================
+    // ESTADOS
+    //===============================
+
+    let uid = null;
+    let digimonName = "";
+    let digimonImage = "";
+    let digimonIndex = "";
+    let guessedLetters = [];
+    let wrongGuesses = 0;
+    let userWin = 0;
+    let userLose = 0;
+    let gameOver = false;
+    let gameWon = false;
+
+    //===============================
+    // CARGA USUARIO
+    //===============================
+
+    onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+            app.innerHTML = "<p>No estás autenticado.</p>";
+            return;
+        }
+
+        uid = user.uid;
+        await cargarEstadisticas();
+        await obtenerDigimonRandom();
+        renderKeyboard();
     });
-    return unsub;
-  }, []);
 
-  useEffect(() => {
-    if (!uid) return;
-    
-    const traerDatos = async () => {
-      const ref = doc(db, 'usuarios', uid);
-      const snap = await getDoc(ref);
+    //===============================
+    // ESTADÍSTICAS FIRESTORE
+    //===============================
 
-      if (snap.exists()) {
-        const data = snap.data();
-        setUserWin(data.ganados || 0);
-        setUserLose(data.perdidos || 0);
-      } else {
-        await setDoc(ref, { ganados: 0, perdidos: 0 });
-      }
+    async function cargarEstadisticas() {
+        const ref = doc(db, "usuarios", uid);
+        const snap = await getDoc(ref);
 
-      setLoading(false);
-    };
+        if (!snap.exists()) {
+            await setDoc(ref, { ganados: 0, perdidos: 0 });
+        } else {
+            const data = snap.data();
+            userWin = data.ganados || 0;
+            userLose = data.perdidos || 0;
+        }
 
-    traerDatos();
-  }, [uid]);
-
-  const guardarResultado = async (acierto) => {
-    if (!uid) return;
-
-    const fecha = new Date().toISOString();
-    const resultado = {
-      uid,
-      digimon: digimonName,
-      aciertos: acierto ? 1 : 0,
-      errores: acierto ? 0 : 1,
-      fecha,
-    };
-
-    try {
-      await setDoc(doc(db, 'resultados', `${uid}_${fecha}`), resultado);
-      await updateDoc(doc(db, 'usuarios', uid), {
-        ganados: acierto ? userWin + 1 : userWin,
-        perdidos: !acierto ? userLose + 1 : userLose
-      });
-    } catch (e) {
-      console.log("Error guardando resultado", e);
+        document.getElementById("stats").innerText =
+            `Ganados: ${userWin} | Perdidos: ${userLose}`;
     }
-  };
 
-  const getRandomDigimon = async () => {
-    try {
-      const response = await fetch("https://digimon-api.vercel.app/api/digimon");
-      const data = await response.json();
+    async function guardarResultado(acierto) {
+        const fecha = new Date().toISOString();
 
-      const index = Math.floor(Math.random() * data.length);
-      const digimon = data[index];
+        const data = {
+            uid,
+            digimon: digimonName,
+            aciertos: acierto ? 1 : 0,
+            errores: acierto ? 0 : 1,
+            fecha
+        };
 
-      setDigimonName(digimon.name.toUpperCase());
-      setDigimonImage(digimon.img);
-      setDigimonIndex(index + 1);
-      setLoading(false);
+        await setDoc(doc(db, "resultados", `${uid}_${fecha}`), data);
 
-    } catch (err) {
-      console.error("Error al obtener Digimon:", err);
+        await updateDoc(doc(db, "usuarios", uid), {
+            ganados: acierto ? userWin + 1 : userWin,
+            perdidos: !acierto ? userLose + 1 : userLose
+        });
+
+        if (acierto) userWin++;
+        else userLose++;
+
+        document.getElementById("stats").innerText =
+            `Ganados: ${userWin} | Perdidos: ${userLose}`;
     }
-  };
 
-  useEffect(() => {
-    getRandomDigimon();
-  }, []);
+    //===============================
+    // OBTENER DIGIMON
+    //===============================
 
-  const handleLetterClick = async (letter) => {
-    if (guessedLetters.includes(letter) || gameOver || gameWon) return;
+    async function obtenerDigimonRandom() {
+        const res = await fetch("https://digimon-api.vercel.app/api/digimon");
+        const data = await res.json();
 
-    const updated = [...guessedLetters, letter];
-    setGuessedLetters(updated);
+        const index = Math.floor(Math.random() * data.length);
+        const d = data[index];
 
-    if (!digimonName.includes(letter)) {
-      const wrong = wrongGuesses + 1;
-      setWrongGuesses(wrong);
+        digimonName = d.name.toUpperCase();
+        digimonImage = d.img;
+        digimonIndex = index + 1;
 
-      if (wrong >= MAX_ATTEMPTS) {
-        setGameOver(true);
-        setUserLose(userLose + 1);
-        await guardarResultado(false);
-      }
-    } else {
-      const allCorrect = digimonName.split('').every((l) => updated.includes(l));
-      if (allCorrect) {
-        setGameWon(true);
-        setUserWin(userWin + 1);
-        await guardarResultado(true);
-      }
+        document.getElementById("digimonId").innerText = digimonIndex;
+        document.getElementById("digimonImg").src = digimonImage;
+        document.getElementById("digimonInfo").classList.remove("oculto");
+
+        renderWord();
+        renderAttempts();
     }
-  };
 
-  const renderWord = () =>
-    digimonName.split('').map((letter, i) => (
-      <Text key={i} style={styles.letter}>
-        {guessedLetters.includes(letter) || gameOver || gameWon ? letter : "_"}
-      </Text>
-    ));
+    //===============================
+    // DIBUJAR PALABRA
+    //===============================
 
-  const restartGame = async () => {
-    setGuessedLetters([]);
-    setWrongGuesses(0);
-    setGameOver(false);
-    setGameWon(false);
-    setLoading(true);
+    function renderWord() {
+        const cont = document.getElementById("wordContainer");
+        cont.innerHTML = "";
 
-    await getRandomDigimon();
-  };
+        digimonName.split("").forEach((letter) => {
+            const span = document.createElement("span");
+            span.className = "letter";
 
-  return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>Adivina el Digimon</Text>
-      <Text style={styles.stats}>Ganados: {userWin} | Perdidos: {userLose}</Text>
+            if (guessedLetters.includes(letter) || gameOver || gameWon)
+                span.innerText = letter;
+            else
+                span.innerText = "_";
 
-      {loading ? (
-        <ActivityIndicator size="large" />
-      ) : (
-        <>
-          <Text>ID: {digimonIndex}</Text>
-          <Image source={{ uri: digimonImage }} style={styles.image} />
+            cont.appendChild(span);
+        });
+    }
 
-          <View style={styles.wordContainer}>{renderWord()}</View>
+    //===============================
+    // TECLADO
+    //===============================
 
-          <View style={styles.keyboard}>
-            {ALPHABET.map((letter) => (
-              <TouchableOpacity
-                key={letter}
-                onPress={() => handleLetterClick(letter)}
-                disabled={guessedLetters.includes(letter) || gameOver || gameWon}
-                style={[
-                  styles.key,
-                  guessedLetters.includes(letter) && styles.keyDisabled,
-                ]}
-              >
-                <Text>{letter}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+    function renderKeyboard() {
+        const keyboard = document.getElementById("keyboard");
+        keyboard.innerHTML = "";
 
-          <Text style={styles.attempts}>
-            Fallos: {wrongGuesses} / {MAX_ATTEMPTS}
-          </Text>
+        ALPHABET.forEach((letter) => {
+            const btn = document.createElement("button");
+            btn.className = guessedLetters.includes(letter)
+                ? "key key-disabled"
+                : "key";
 
-          {gameOver && <Text style={styles.lost}>💀 ¡Perdiste! Era: {digimonName}</Text>}
-          {gameWon && <Text style={styles.won}>🎉 ¡Ganaste!</Text>}
+            btn.innerText = letter;
 
-          {(gameOver || gameWon) && (
-            <TouchableOpacity style={styles.button} onPress={restartGame}>
-              <Text style={styles.buttonText}>Jugar otra vez</Text>
-            </TouchableOpacity>
-          )}
-        </>
-      )}
-    </ScrollView>
-  );
+            btn.onclick = () => manejarLetra(letter);
+
+            keyboard.appendChild(btn);
+        });
+    }
+
+    //===============================
+    // MANEJAR LETRA
+    //===============================
+
+    async function manejarLetra(letter) {
+        if (guessedLetters.includes(letter) || gameOver || gameWon) return;
+
+        guessedLetters.push(letter);
+
+        if (!digimonName.includes(letter)) {
+            wrongGuesses++;
+
+            if (wrongGuesses >= MAX_ATTEMPTS) {
+                gameOver = true;
+                document.getElementById("gameMessage").innerText =
+                    `💀 ¡Perdiste! Era: ${digimonName}`;
+                await guardarResultado(false);
+                mostrarBotonReiniciar();
+            }
+        } else {
+            const todasCorrectas = digimonName
+                .split("")
+                .every((l) => guessedLetters.includes(l));
+
+            if (todasCorrectas) {
+                gameWon = true;
+                document.getElementById("gameMessage").innerText =
+                    `🎉 ¡Ganaste!`;
+                await guardarResultado(true);
+                mostrarBotonReiniciar();
+            }
+        }
+
+        renderWord();
+        renderKeyboard();
+        renderAttempts();
+    }
+
+    //===============================
+    // INTENTOS
+    //===============================
+
+    function renderAttempts() {
+        document.getElementById("attempts").innerText =
+            `Fallos: ${wrongGuesses} / ${MAX_ATTEMPTS}`;
+    }
+
+    //===============================
+    // REINICIAR
+    //===============================
+
+    function mostrarBotonReiniciar() {
+        document.getElementById("restartBtn").classList.remove("oculto");
+        document.getElementById("restartBtn").onclick = reiniciarJuego;
+    }
+
+    async function reiniciarJuego() {
+        guessedLetters = [];
+        wrongGuesses = 0;
+        gameOver = false;
+        gameWon = false;
+
+        document.getElementById("gameMessage").innerText = "";
+        document.getElementById("restartBtn").classList.add("oculto");
+
+        await obtenerDigimonRandom();
+        renderKeyboard();
+    }
 }
-
-const styles = StyleSheet.create({
-  container: { padding: 20, alignItems: 'center' },
-  title: { fontSize: 24, marginBottom: 10 },
-  image: { width: 150, height: 150, marginVertical: 10 },
-  stats: { marginBottom: 10, fontSize: 16 },
-  wordContainer: { flexDirection: 'row', marginBottom: 20, flexWrap: 'wrap' },
-  letter: { fontSize: 28, marginHorizontal: 4 },
-  keyboard: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    marginBottom: 20,
-  },
-  key: {
-    backgroundColor: '#eee',
-    padding: 10,
-    margin: 4,
-    borderRadius: 4,
-    width: 40,
-    alignItems: 'center',
-  },
-  keyDisabled: { backgroundColor: '#ccc' },
-  attempts: { fontSize: 16, marginBottom: 10 },
-  lost: { color: 'red', fontSize: 18 },
-  won: { color: 'green', fontSize: 18 },
-  button: {
-    marginTop: 10,
-    padding: 10,
-    backgroundColor: '#0066cc',
-    borderRadius: 5,
-  },
-  buttonText: { color: 'white', fontWeight: 'bold' },
-});

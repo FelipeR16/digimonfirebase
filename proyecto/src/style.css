@@ -94,3 +94,54 @@ button:focus-visible {
     background-color: #f9f9f9;
   }
 }
+
+.juego-container {
+    text-align: center;
+    padding: 20px;
+}
+
+.digimon-img {
+    width: 150px;
+    height: 150px;
+    margin: 10px;
+}
+
+.word-container {
+    font-size: 28px;
+    margin: 20px 0;
+}
+
+.letter {
+    margin: 5px;
+}
+
+.keyboard {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 15px;
+}
+
+.key {
+    background: #eee;
+    margin: 4px;
+    padding: 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    width: 40px;
+}
+
+.key-disabled {
+    background: #ccc;
+    cursor: default;
+}
+
+.oculto {
+    display: none;
+}
+
+.mensaje {
+    font-size: 18px;
+    margin-top: 10px;
+    font-weight: bold;
+}

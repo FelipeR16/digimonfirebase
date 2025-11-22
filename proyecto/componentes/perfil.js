@@ -1,104 +1,77 @@
-// src/componentes/Perfil.js
-import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, Button, Alert, StyleSheet } from 'react-native';
-import { auth } from './firebaseConfig.js';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+// componentes/perfil.js
+import { auth } from '../firebaseConfig.js';
 import { db } from '../firebaseConfig.js';
+import { doc, getDoc, updateDoc } from "firebase/firestore";
 
-export default function Perfil() {
-  const [nombre, setNombre] = useState('');
-  const [fecha, setFecha] = useState('');
-  const [telefono, setTelefono] = useState('');
-  const [cargando, setCargando] = useState(true);
+export default async function mostrarPerfil() {
+    const app = document.getElementById("app");
+    app.innerHTML = `
+        <h2>Perfil del Usuario</h2>
 
-  const uid = auth.currentUser?.uid;
+        <div>
+            <label>Nombre</label>
+            <input id="perfilNombre" type="text" class="input"/>
+        </div>
 
-  useEffect(() => {
-    if (!uid) return;
-    const traerDatos = async () => {
-      const docRef = doc(db, 'usuarios', uid);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists()) {
-        const data = docSnap.data();
-        setNombre(data.nombre || '');
-        setFecha(data.fecha || '');
-        setTelefono(data.telefono || '');
-      } else {
-        Alert.alert('Usuario no encontrado');
-      }
-      setCargando(false);
-    };
-    traerDatos();
-  }, [uid]);
+        <div>
+            <label>Fecha de nacimiento</label>
+            <input id="perfilFecha" type="date" class="input"/>
+        </div>
 
-  const actualizarDatos = async () => {
-    try {
-      const docRef = doc(db, 'usuarios', uid);
-      await updateDoc(docRef, {
-        nombre,
-        fecha,
-        telefono,
-      });
-      Alert.alert('Datos actualizados');
-    } catch (error) {
-      console.error(error);
-      Alert.alert('Error al actualizar');
+        <div>
+            <label>Teléfono</label>
+            <input id="perfilTelefono" type="text" class="input"/>
+        </div>
+
+        <button id="btnActualizarPerfil">Guardar cambios</button>
+
+        <p id="perfilCargando">Cargando datos...</p>
+    `;
+
+    const uid = auth.currentUser?.uid;
+    if (!uid) {
+        app.innerHTML = "<p>No hay usuario autenticado.</p>";
+        return;
     }
-  };
 
-  if (cargando) return <Text style={styles.cargando}>Cargando...</Text>;
+    const nombreInput = document.getElementById("perfilNombre");
+    const fechaInput = document.getElementById("perfilFecha");
+    const telefonoInput = document.getElementById("perfilTelefono");
+    const cargando = document.getElementById("perfilCargando");
+    const btnActualizar = document.getElementById("btnActualizarPerfil");
 
-  return (
-    <View style={styles.contenedor}>
-        
-      <Text style={styles.titulo}>Perfil del Usuario</Text>
+    try {
+        const docRef = doc(db, "usuarios", uid);
+        const docSnap = await getDoc(docRef);
 
-      <TextInput
-        style={styles.input}
-        placeholder="Nombre"
-        value={nombre}
-        onChangeText={setNombre}
-      />
+        if (docSnap.exists()) {
+            const data = docSnap.data();
+            nombreInput.value = data.nombre || "";
+            fechaInput.value = data.fecha || "";
+            telefonoInput.value = data.telefono || "";
+        } else {
+            cargando.innerText = "Usuario no encontrado";
+        }
+    } catch (error) {
+        console.error(error);
+        cargando.innerText = "Error al cargar datos";
+    }
 
-      <TextInput
-        style={styles.input}
-        placeholder="Fecha de nacimiento (YYYY-MM-DD)"
-        value={fecha}
-        onChangeText={setFecha}
-      />
+    cargando.style.display = "none";
 
-      <TextInput
-        style={styles.input}
-        placeholder="Teléfono"
-        value={telefono}
-        onChangeText={setTelefono}
-        keyboardType="phone-pad"
-      />
-      <Button title="Guardar cambios" onPress={actualizarDatos} />
-    </View>
-  );
+    btnActualizar.addEventListener("click", async () => {
+        try {
+            const docRef = doc(db, "usuarios", uid);
+            await updateDoc(docRef, {
+                nombre: nombreInput.value,
+                fecha: fechaInput.value,
+                telefono: telefonoInput.value,
+            });
+
+            alert("Datos actualizados correctamente");
+        } catch (error) {
+            console.error(error);
+            alert("Error al actualizar");
+        }
+    });
 }
-
-const styles = StyleSheet.create({
-  contenedor: {
-    padding: 20,
-    flex: 1,
-    backgroundColor: '#fff'
-  },
-  titulo: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 20,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ccc',
-    padding: 10,
-    marginBottom: 15,
-    borderRadius: 10,
-  },
-  cargando: {
-    marginTop: 50,
-    textAlign: 'center',
-  },
-});
